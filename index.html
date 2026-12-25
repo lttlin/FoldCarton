@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FoldCarton</title>
+    <meta
+      name="description"
+      content="Draw a carton net to scale from three measurements. Check the fit on A4 or Letter and print the cuts and creases."
+    />
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./core.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="./mark.svg" width="32" height="32" alt="" /><b>FoldCarton</b
+      ><small
+        ><span data-en>Packaging bench</span
+        ><span data-zh>纸盒工作台</span></small
+      >
+      <button id="lang" type="button" aria-label="English / 中文">中文</button>
+      <a href="https://github.com/lttlin/FoldCarton">GitHub ↗</a>
+    </header>
+    <main>
+      <section class="intro">
+        <h1>
+          <span data-en>Measure twice. Fold once.</span
+          ><span data-zh>量两次，折一次</span>
+        </h1>
+        <p>
+          <span data-en
+            >A tuck-in lid, four side panels and a glue tab. Solid lines cut,
+            blue dashes fold.</span
+          ><span data-zh
+            >一片插舌、四面侧板和粘贴边。沿实线裁切，沿蓝色虚线折叠。</span
+          >
+        </p>
+      </section>
+      <div class="desk">
+        <section class="stage"><div id="art" class="art"></div></section>
+        <section class="tools">
+          <label
+            ><span data-en>Sheet</span><span data-zh>纸张</span
+            ><select id="paper">
+              <option>A4</option>
+              <option>US Letter</option>
+            </select></label
+          >
+          <label class="dial"
+            ><span data-en>Width (mm)</span><span data-zh>宽度 (mm)</span
+            ><output id="wValue">64</output
+            ><input
+              type="range"
+              id="w"
+              min="22"
+              max="100"
+              step="1"
+              value="64" /></label
+          ><label class="dial"
+            ><span data-en>Depth (mm)</span><span data-zh>深度 (mm)</span
+            ><output id="dValue">38</output
+            ><input
+              type="range"
+              id="d"
+              min="20"
+              max="80"
+              step="1"
+              value="38" /></label
+          ><label class="dial"
+            ><span data-en>Height (mm)</span><span data-zh>高度 (mm)</span
+            ><output id="hValue">65</output
+            ><input type="range" id="h" min="25" max="150" step="1" value="65"
+          /></label>
+          <div id="fit"></div>
+          <button id="save" class="main">
+            <span data-en>Download scale SVG</span
+            ><span data-zh>下载原尺寸 SVG</span> ↓</button
+          ><small
+            ><span data-en
+              >Print at 100%. Measure the 20 mm check line first.</span
+            ><span data-zh
+              >选择 100% 原尺寸打印，先量一下 20 mm 校准线。</span
+            ></small
+          >
+        </section>
+      </div>
+      <footer>
+        <span id="status" role="status"></span
+        ><span
+          ><span data-en>For paper mockups · no board thickness allowance</span
+          ><span data-zh>适合薄纸打样，未预留厚度</span></span
+        >
+      </footer>
+    </main>
+  </body>
+</html>
