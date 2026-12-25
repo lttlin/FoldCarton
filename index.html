@@ -23,94 +23,110 @@
 <meta name="twitter:image" content="https://lttlin.github.io/share/FoldCarton.png">
 <meta name="twitter:image:alt" content="FoldCarton · Printable carton nets">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"FoldCarton","url":"https://lttlin.github.io/FoldCarton/","description":"Set three dimensions and check whether the box will fit on one sheet before you cut. Draw a folding carton with side panels, a glue tab and two tuck flaps. Export the cutting lines at millimeter scale.","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"MultimediaApplication","screenshot":"https://lttlin.github.io/share/FoldCarton.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/FoldCarton/blob/main/LICENSE","sameAs":"https://github.com/lttlin/FoldCarton","featureList":"Set three dimensions and check whether the box will fit on one sheet before you cut.","mainEntityOfPage":"https://lttlin.github.io/tools/foldcarton/"}</script>
-    <meta
-      name="description"
-      content="Draw a carton net to scale from three measurements. Check the fit on A4 or Letter and print the cuts and creases."
-    />
+    
     <link rel="icon" href="./mark.svg" />
     <link rel="stylesheet" href="./style.css" />
+    <style id="pageStyle"></style>
     <script defer src="./core.js"></script>
+    <script defer src="./i18n.js"></script>
     <script defer src="./app.js"></script>
   </head>
   <body>
     <header>
-      <img src="./mark.svg" width="32" height="32" alt="" /><b>FoldCarton</b
-      ><small
-        ><span data-en>Packaging bench</span
-        ><span data-zh>纸盒工作台</span></small
-      >
-      <button id="lang" type="button" aria-label="English / 中文">中文</button>
+      <img src="./mark.svg" width="32" height="32" alt="" />
+      <b>FoldCarton</b>
+      <small data-t="bench"></small>
+      <select id="lang">
+        <option value="auto" data-t="auto"></option>
+        <option value="en" lang="en">English</option>
+        <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+        <option value="ja" lang="ja">日本語</option>
+        <option value="ko" lang="ko">한국어</option>
+        <option value="es" lang="es">Español</option>
+      </select>
       <a href="https://github.com/lttlin/FoldCarton">GitHub ↗</a>
     </header>
     <main>
       <section class="intro">
-        <h1>
-          <span data-en>Measure twice. Fold once.</span
-          ><span data-zh>量两次，折一次</span>
-        </h1>
-        <p>
-          <span data-en
-            >A tuck-in lid, four side panels and a glue tab. Solid lines cut,
-            blue dashes fold.</span
-          ><span data-zh
-            >一片插舌、四面侧板和粘贴边。沿实线裁切，沿蓝色虚线折叠。</span
-          >
-        </p>
+        <h1 data-t="title"></h1>
+        <p data-t="intro"></p>
       </section>
       <div class="desk">
-        <section class="stage"><div id="art" class="art"></div></section>
+        <section class="preview">
+          <div class="stage">
+            <div id="art" class="art" role="img"></div>
+            <span id="invalid" hidden></span>
+          </div>
+          <div class="caption">
+            <strong id="status"></strong>
+            <span id="sheetSize"></span>
+          </div>
+        </section>
         <section class="tools">
-          <label
-            ><span data-en>Sheet</span><span data-zh>纸张</span
-            ><select id="paper">
-              <option>A4</option>
-              <option>US Letter</option>
-            </select></label
-          >
-          <label class="dial"
-            ><span data-en>Width (mm)</span><span data-zh>宽度 (mm)</span
-            ><output id="wValue">64</output
-            ><input
-              type="range"
-              id="w"
-              min="22"
-              max="100"
-              step="1"
-              value="64" /></label
-          ><label class="dial"
-            ><span data-en>Depth (mm)</span><span data-zh>深度 (mm)</span
-            ><output id="dValue">38</output
-            ><input
-              type="range"
-              id="d"
-              min="20"
-              max="80"
-              step="1"
-              value="38" /></label
-          ><label class="dial"
-            ><span data-en>Height (mm)</span><span data-zh>高度 (mm)</span
-            ><output id="hValue">65</output
-            ><input type="range" id="h" min="25" max="150" step="1" value="65"
-          /></label>
-          <div id="fit"></div>
-          <button id="save" class="main">
-            <span data-en>Download scale SVG</span
-            ><span data-zh>下载原尺寸 SVG</span> ↓</button
-          ><small
-            ><span data-en
-              >Print at 100%. Measure the 20 mm check line first.</span
-            ><span data-zh
-              >选择 100% 原尺寸打印，先量一下 20 mm 校准线。</span
-            ></small
-          >
+          <div class="sheet">
+            <label for="paper" data-t="paper"></label>
+            <select id="paper">
+              <option value="A4">A4</option>
+              <option value="US Letter" data-t="letter"></option>
+            </select>
+          </div>
+          <fieldset class="sizes">
+            <legend id="sizeLabel"></legend>
+            <div class="dial">
+              <label for="w" data-t="w"></label>
+              <input type="range" id="w" min="22" max="100" step="0.1" value="64" />
+              <input type="number" id="wValue" inputmode="decimal" value="64" />
+            </div>
+            <div class="dial">
+              <label for="d" data-t="d"></label>
+              <input type="range" id="d" min="20" max="80" step="0.1" value="38" />
+              <input type="number" id="dValue" inputmode="decimal" value="38" />
+            </div>
+            <div class="dial">
+              <label for="h" data-t="h"></label>
+              <input type="range" id="h" min="25" max="150" step="0.1" value="65" />
+              <input type="number" id="hValue" inputmode="decimal" value="65" />
+            </div>
+          </fieldset>
+          <div class="comparison" role="radiogroup" aria-labelledby="orientation">
+            <div class="compare-head">
+              <span id="orientation" data-t="orientation"></span>
+              <span data-t="horizontal"></span>
+              <span data-t="vertical"></span>
+            </div>
+            <label class="choice">
+              <input type="radio" name="orientation" value="landscape" id="landscape" checked />
+              <span data-t="landscape"></span>
+              <span id="landscapeW"></span>
+              <span id="landscapeH"></span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="orientation" value="portrait" id="portrait" />
+              <span data-t="portrait"></span>
+              <span id="portraitW"></span>
+              <span id="portraitH"></span>
+            </label>
+            <small data-t="margins"></small>
+          </div>
+          <div id="fit">
+            <div role="status" aria-atomic="true">
+              <strong id="result"></strong>
+              <div id="detail"></div>
+            </div>
+            <button id="best" type="button" hidden></button>
+            <button id="shrink" type="button" data-t="apply" hidden></button>
+            <button id="restore" type="button" data-t="restore" hidden></button>
+          </div>
+          <button id="save" type="button" class="main" aria-describedby="printHelp" disabled>
+            <span data-t="download"></span> <span aria-hidden="true">↓</span>
+          </button>
+          <small id="printHelp" data-t="print"></small>
         </section>
       </div>
       <footer>
-        <span id="status" role="status"></span
-        ><span
-          ><span data-en>For paper mockups · no board thickness allowance</span
-          ><span data-zh>适合薄纸打样，未预留厚度</span></span
-        >
+        <span data-t="note"></span>
+        <span data-t="privacy"></span>
       </footer>
     </main>
   </body>

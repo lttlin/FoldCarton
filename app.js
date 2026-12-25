@@ -1,160 +1,208 @@
 'use strict'
+
 const $ = (id) => document.getElementById(id)
-const val = (id) => Number($(id).value)
-let cn = navigator.language.toLowerCase().startsWith('zh')
-const tr = (en, zh) => (cn ? zh : en)
-function update() {
-  document.documentElement.lang = tr('en', 'zh')
-  $('lang').textContent = tr('中文', 'EN')
-  document
-    .querySelectorAll('input[type=range]')
-    .forEach((el) => ($(el.id + 'Value').textContent = el.value))
+const { limits, validSize, plan, svg } = FoldCarton
+const { messages, detect, preference, remember } = CartonLanguages
+let words, format, percent
+let reduction = null
+let layout = null
+
+function t(key, values = {}) {
+  return words[key].replace(/\{(\w+)\}/g, (_, name) => values[name])
+}
+
+function translate() {
+  const choice = $('lang').value
+  const language = choice === 'auto'
+    ? detect(navigator.languages, navigator.language)
+    : choice
+  document.documentElement.lang = language
+  words = messages[language]
+  format = new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format
+  percent = new Intl.NumberFormat(language, {
+    style: 'percent', maximumFractionDigits: 2,
+  }).format
+  document.querySelectorAll('[data-t]').forEach(el => {
+    el.textContent = t(el.dataset.t)
+  })
+  $('lang').setAttribute('aria-label', t('language'))
   render()
 }
-function init() {
-  $('lang').onclick = () => {
-    cn = !cn
-    update()
-  }
-  document.querySelector('main').addEventListener('input', (event) => {
-    if (event.target.type !== 'file') update()
-  })
-  update()
+
+function size(...values) {
+  return values.map(format).join(' × ') + ' ' + t('unit')
 }
-function download(name, data, type) {
-  const url = URL.createObjectURL(
-    data instanceof Blob ? data : new Blob([data], { type }),
-  )
+
+function space(delta) {
+  if (delta === 0) return t('exact')
+  const n = format(Math.abs(delta))
+  const key = delta < 0 ? 'short' : 'left'
+  const singular = key + 'One'
+  return t(n === '1' && words[singular] ? singular : key, {
+    n: n === '0' ? '< ' + format(0.01) : n,
+  })
+}
+
+function compare() {
+  for (const direction of ['landscape', 'portrait']) {
+    const option = layout?.options[direction]
+    const label = [t(direction)]
+    for (const [axis, amount, title] of [
+      ['W', option?.dx, 'horizontal'], ['H', option?.dy, 'vertical'],
+    ]) {
+      const cell = $(direction + axis)
+      cell.textContent = option ? space(amount) : '—'
+      cell.classList.toggle('short', amount < 0)
+      label.push(t(title) + ' ' + cell.textContent)
+    }
+    $(direction).setAttribute('aria-label', label.join(', '))
+  }
+}
+
+function readBox() {
+  const box = {}
+  const errors = []
+  for (const [id, [min, max]] of Object.entries(limits)) {
+    const input = $(id + 'Value')
+    box[id] = input.valueAsNumber
+    const valid = validSize(id, box[id]) && !input.validity.badInput
+    input.setAttribute('aria-label', t(id) + ' (' + t('unit') + ')')
+    input.setAttribute('aria-invalid', String(!valid))
+    if (valid) {
+      input.setCustomValidity('')
+      input.removeAttribute('aria-describedby')
+      $(id).value = input.value
+    } else {
+      const message = document.createElement('div')
+      message.id = id + 'Error'
+      message.textContent = t('range', { field: t(id), min, max })
+      errors.push(message)
+      input.setCustomValidity(message.textContent)
+      input.setAttribute('aria-describedby', message.id)
+    }
+    $(id).setAttribute('aria-valuetext', size($(id).valueAsNumber))
+  }
+  return { box, errors }
+}
+
+function render() {
+  const { box, errors } = readBox()
+  const invalid = errors.length > 0
+  const orientation = $('portrait').checked ? 'portrait' : 'landscape'
+  layout = invalid ? null : plan(box, $('paper').value, orientation, reduction?.scale)
+  const fits = !!layout?.sheet.fits
+  $('save').disabled = !fits
+  $('fit').classList.toggle('bad', !fits)
+  $('sizeLabel').textContent = t(reduction ? 'original' : 'sizes')
+  $('best').hidden = true
+  $('shrink').hidden = true
+  $('restore').hidden = true
+  $('art').hidden = invalid
+  $('invalid').hidden = !invalid
+  document.body.classList.toggle('printable', fits)
+  compare()
+
+  if (invalid) {
+    $('art').replaceChildren()
+    $('art').removeAttribute('aria-label')
+    $('pageStyle').textContent = ''
+    $('status').textContent = ''
+    $('sheetSize').textContent = ''
+    $('invalid').textContent = $('result').textContent = t('invalid')
+    $('detail').replaceChildren(...errors)
+    return
+  }
+
+  const { w, d, h, width, height, scale, sheet, best, maxScale, options } = layout
+  const paper = $('paper').selectedOptions[0].textContent
+  const direction = t(orientation)
+  $('art').innerHTML = svg(layout, format, t('unit'), true)
+  $('status').textContent = t('net') + '  ' + size(width * scale, height * scale)
+  $('sheetSize').textContent = paper + ' · ' + size(sheet.pw, sheet.ph)
+  $('art').setAttribute('aria-label',
+    [t('preview'), $('status').textContent, $('sheetSize').textContent, direction].join(', '))
+  $('pageStyle').textContent = fits
+    ? `@page { size: ${sheet.pw}mm ${sheet.ph}mm; margin: 0 }` : ''
+
+  $('result').textContent = t(fits ? 'fits' : 'overflow', { paper, direction })
+  $('detail').textContent = ''
+  if (!options[best].fits) {
+    $('result').textContent = t('neither')
+    $('detail').textContent = t('suggest', {
+      direction: t(best), percent: percent(maxScale),
+      box: size(w * maxScale, d * maxScale, h * maxScale),
+    })
+    $('shrink').hidden = false
+  } else if (orientation !== best) {
+    $('detail').textContent = t(fits ? 'room' : 'change')
+    $('best').textContent = t('better', { direction: t(best).toLowerCase() })
+    $('best').hidden = false
+  }
+  if (reduction) {
+    $('detail').textContent = t('scaled', {
+      percent: percent(scale), box: size(w * scale, d * scale, h * scale),
+    })
+    $('restore').hidden = false
+  }
+}
+
+function download() {
+  if (!layout?.sheet.fits) return
+  const file = new Blob([svg(layout, format, t('unit'))], { type: 'image/svg+xml' })
+  const url = URL.createObjectURL(file)
   const link = document.createElement('a')
   link.href = url
-  link.download = name
+  link.download = 'fold-carton.svg'
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
 
-function svgFile(node, name) {
-  download(
-    name + '.svg',
-    new XMLSerializer().serializeToString(node),
-    'image/svg+xml',
-  )
+function edit() {
+  reduction = null
+  render()
 }
 
-function render() {
-  const w = val('w'),
-    d = val('d'),
-    h = val('h'),
-    [W, H] = dimensions(w, d, h)
-  const [pw, ph] = $('paper').selectedIndex ? [279.4, 215.9] : [297, 210]
-  const ok = W <= pw - 16 && H <= ph - 28
-  const width = Math.max(W + 16, pw),
-    height = Math.max(H + 28, ph)
-  let cut = '',
-    fold = '',
-    panels = ''
-  const base = d + 10,
-    top = base + h
-  // One long lid on each side of panel A, two short dust flaps.
-  function segment(a, b, c, d) {
-    return 'M' + a + ' ' + b + 'L' + c + ' ' + d
+for (const [id, [min, max]] of Object.entries(limits)) {
+  const slider = $(id)
+  const input = $(id + 'Value')
+  input.min = slider.min = min
+  input.max = slider.max = max
+  input.step = slider.step
+  input.required = true
+  slider.oninput = () => {
+    input.value = slider.value
+    edit()
   }
-  for (const y of [base, top]) {
-    const z = y === base ? -1 : 1
-    cut +=
-      'M0 ' +
-      y +
-      'v' +
-      d * z +
-      'l3 ' +
-      z * 10 +
-      'h' +
-      (w - 6) +
-      'l3 ' +
-      -10 * z +
-      'v' +
-      -d * z
-    fold += segment(0, y + d * z, w, y + d * z)
-    for (const x of [w, 2 * w + d]) {
-      const m = Math.min(w * 0.45, d * 0.8) * z
-      cut += 'M' + x + ' ' + y + 'l3 ' + m + 'h' + (d - 6) + 'l3 ' + -m
-    }
-    cut += segment(w + d, y, 2 * w + d, y)
-    fold += segment(0, y, w + d, y) + segment(2 * w + d, y, W - 12, y)
-  }
-  cut +=
-    segment(0, base, 0, top) +
-    'M' +
-    (W - 12) +
-    ' ' +
-    base +
-    'l12 5v' +
-    (h - 10) +
-    'l-12 5'
-  for (const x of [w, w + d, 2 * w + d, W - 12])
-    fold += segment(x, base, x, top)
-  let x = 0
-  for (const [i, n] of [w, d, w, d].entries()) {
-    panels +=
-      '<rect x="' +
-      x +
-      '" y="' +
-      base +
-      '" width="' +
-      n +
-      '" height="' +
-      h +
-      '" fill="' +
-      (i % 2 ? '#ecf3fc' : '#f9fbff') +
-      '"/><text x="' +
-      (x + n / 2) +
-      '" y="' +
-      (base + h / 2) +
-      '" text-anchor="middle" font-size="4.5" fill="#1555cf">' +
-      n +
-      ' × ' +
-      h +
-      '</text>'
-    x += n
-  }
-  const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="' +
-    width +
-    'mm" height="' +
-    height +
-    'mm" viewBox="0 0 ' +
-    width +
-    ' ' +
-    height +
-    '" font-family="sans-serif" fill="#102d4f"><rect width="100%" height="100%" fill="white"/><text x="9" y="10" font-size="4.5">FoldCarton   /   ' +
-    w +
-    ' × ' +
-    d +
-    ' × ' +
-    h +
-    ' mm</text><g transform="translate(' +
-    (width - W) / 2 +
-    ' ' +
-    (height - H) / 2 +
-    ')">' +
-    panels +
-    '<path d="' +
-    cut +
-    '" fill="none" stroke="#163154" stroke-width=".5"/><path d="' +
-    fold +
-    '" fill="none" stroke="#1964ef" stroke-width=".4" stroke-dasharray="2 1"/></g><path d="M10 ' +
-    (height - 8) +
-    'h20" stroke="black" stroke-width=".5"/><text x="33" y="' +
-    (height - 7) +
-    '" font-size="3.5">20 mm</text></svg>'
-  $('art').innerHTML = svg
-  $('fit').classList.toggle('bad', !ok)
-  $('fit').textContent = ok
-    ? tr('Fits on ', '适合 ') + $('paper').value
-    : tr('Too large. Reduce the dimensions.', '纸张放不下，请缩小尺寸。')
-  $('save').disabled = !ok
-  $('status').textContent =
-    tr('Flat net', '展开尺寸') + '   ' + W + ' × ' + H + ' mm'
+  input.oninput = edit
 }
-$('save').onclick = () => svgFile($('art').firstChild, 'fold-carton')
-
-init()
+$('paper').onchange = edit
+$('landscape').onchange = $('portrait').onchange = render
+$('best').onclick = () => {
+  $(layout.best).checked = true
+  render()
+  $('save').focus()
+}
+$('shrink').onclick = () => {
+  reduction = {
+    scale: layout.maxScale,
+    previous: $('portrait').checked ? 'portrait' : 'landscape',
+  }
+  $(layout.best).checked = true
+  render()
+  $('restore').focus()
+}
+$('restore').onclick = () => {
+  $(reduction.previous).checked = true
+  edit()
+  $('shrink').focus()
+}
+$('save').onclick = download
+$('lang').value = preference()
+$('lang').onchange = () => {
+  remember($('lang').value)
+  translate()
+}
+window.addEventListener('languagechange', () => {
+  if ($('lang').value === 'auto') translate()
+})
+translate()
