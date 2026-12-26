@@ -43,6 +43,33 @@
             <strong id="status"></strong>
             <span id="sheetSize"></span>
           </div>
+          <fieldset class="page-layout">
+            <legend data-t="pageLayout"></legend>
+            <div class="layout-controls">
+              <label for="printScale">
+                <span data-t="printScale"></span>
+                <select id="printScale">
+                  <option value="1" selected>100%</option>
+                  <option value="0.9">90%</option>
+                  <option value="0.75">75%</option>
+                  <option value="0.5">50%</option>
+                  <option value="0.25">25%</option>
+                </select>
+              </label>
+              <label for="gap">
+                <span data-t="gap"></span>
+                <input type="number" id="gap" min="0" max="300" step="0.1" value="4" inputmode="decimal" required />
+              </label>
+              <label class="fill-sheet" for="fillSheet">
+                <input type="checkbox" id="fillSheet" aria-describedby="capacity" />
+                <span data-t="fillSheet"></span>
+              </label>
+            </div>
+            <div class="layout-info" role="status" aria-atomic="true">
+              <strong id="capacity"></strong>
+              <span id="edgeMargins"></span>
+            </div>
+          </fieldset>
         </section>
         <section class="tools">
           <div class="sheet">
@@ -78,13 +105,13 @@
             </div>
             <label class="choice">
               <input type="radio" name="orientation" value="landscape" id="landscape" checked />
-              <span data-t="landscape"></span>
+              <span><span data-t="landscape"></span><small id="landscapeCount"></small></span>
               <span id="landscapeW"></span>
               <span id="landscapeH"></span>
             </label>
             <label class="choice">
               <input type="radio" name="orientation" value="portrait" id="portrait" />
-              <span data-t="portrait"></span>
+              <span><span data-t="portrait"></span><small id="portraitCount"></small></span>
               <span id="portraitW"></span>
               <span id="portraitH"></span>
             </label>
@@ -100,7 +127,7 @@
             <button id="restore" type="button" data-t="restore" hidden></button>
           </div>
           <button id="save" type="button" class="main" aria-describedby="printHelp" disabled>
-            <span data-t="download"></span> <span aria-hidden="true">↓</span>
+            <span id="downloadLabel" data-t="download"></span> <span aria-hidden="true">↓</span>
           </button>
           <small id="printHelp" data-t="print"></small>
         </section>
