@@ -105,11 +105,11 @@ p {
 }
 /* Keep creases legible when a large net is reduced to phone width. */
 @media screen {
-  #cut, #fold, #calibration {
+  .cut, .fold, #calibration {
     vector-effect: non-scaling-stroke;
     stroke-width: 1.2px;
   }
-  #fold {
+  .fold {
     stroke-width: 1px;
     stroke-dasharray: 4 2;
   }
@@ -126,6 +126,80 @@ footer, .caption {
 }
 #status {
   font: 600 13px/1.6 ui-monospace, monospace;
+}
+.preview {
+  min-width: 0;
+}
+.page-layout {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.page-layout legend {
+  padding-right: 12px;
+}
+.layout-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr minmax(145px, 1fr);
+  align-items: end;
+  gap: 12px;
+  margin-top: 9px;
+}
+.layout-controls label {
+  min-width: 0;
+}
+.layout-controls label > span {
+  display: block;
+  font-size: 13px;
+}
+.layout-controls select, #gap, .fill-sheet {
+  width: 100%;
+  min-height: 40px;
+}
+.layout-controls select, #gap {
+  margin-top: 5px;
+  font-size: 16px;
+  font-weight: 400;
+  padding: 6px 9px;
+}
+.fill-sheet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  cursor: pointer;
+}
+#fillSheet {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+  cursor: inherit;
+}
+.fill-sheet:has(:checked) {
+  background: #eaf2ff;
+}
+.fill-sheet:has(:disabled) {
+  color: var(--muted);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+.layout-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 16px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#edgeMargins {
+  color: var(--muted);
 }
 footer {
   border-top: 1px solid var(--line);
@@ -272,6 +346,10 @@ small {
   display: block;
   margin-top: 6px;
 }
+.choice small {
+  margin: 0;
+  font-size: 12px;
+}
 #fit {
   padding: 12px 14px;
   font-size: 15px;
@@ -294,6 +372,18 @@ small {
 }
 #printHelp {
   margin-top: -5px;
+}
+@media (max-width: 510px), (min-width: 841px) and (max-width: 935px) {
+  .layout-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .fill-sheet {
+    grid-column: 1 / -1;
+  }
+  .layout-info {
+    flex-direction: column;
+  }
 }
 @media (max-width: 840px) {
   header {
@@ -361,8 +451,41 @@ small {
     font-size: 13px;
   }
 }
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #101c2c;
+    --ink: #ebf2ff;
+    --accent: #92bbff;
+  }
+  .stage {
+    background-color: #1c3048;
+    background-image:
+      linear-gradient(#cfdef010 1px, transparent 1px),
+      linear-gradient(90deg, #cfdef010 1px, transparent 1px);
+  }
+  .choice:has(:checked), .fill-sheet:has(:checked), #fit {
+    background: #1c395e;
+  }
+  #fit button {
+    background: var(--bg);
+  }
+  #fit.bad, input[aria-invalid='true'] {
+    background: #4c2b23;
+    color: #ffcead;
+  }
+  .short, #invalid {
+    color: #ffb28c;
+  }
+  button.main {
+    background: #205dca;
+  }
+  button.main:hover:enabled {
+    background: #2768db;
+  }
+}
 @media print {
-  header, .intro, footer, .caption, .tools, #panels,
+  header, .intro, footer, .caption, .page-layout, .tools, .panels,
   body:not(.printable) .preview,
   body:not(.printable) .tools > :not(#fit), #fit button {
     display: none;
